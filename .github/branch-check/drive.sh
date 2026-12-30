@@ -33,16 +33,27 @@ expect() {
     [ -z "$left" ] || { failures+="$(sed "s/^/$screen: /" <<<"$left")"$'\n'; echo "$screen: $left"; }
     sleep 0.7
 }
+is_full_screen() { curl -s -m 2 "$api/state" | tee -a screens/state.log | grep -q '"power":true'; }
 start_app() {
     open .build/CineKit.app
-    for _ in $(seq 60); do
-        state="$(curl -s -m 2 "$api/state")"
-        grep -q '"power":true' <<<"$state" && break
-        [ $((_i = ${_i:-0} + 1)) = 8 ] && post press '{"button":"power"}'
-        sleep 1
+    for _ in $(seq 60); do curl -s -m 2 "$api/state" >/dev/null && break; sleep 1; done
+    sleep 3
+    for _ in 1 2 3 4; do
+        is_full_screen && break
+        press power
+        for _ in $(seq 12); do sleep 1; is_full_screen && break; done
     done
-    echo "state: $state"; unset _i; sleep 4
+    is_full_screen || echo "not in full screen"
+    sleep 4
 }
+finish() {
+    crashes="$(ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i cinekit)"
+    [ -z "$crashes" ] || failures+="crashed: $crashes"$'\n'
+    annotate notice server "$(sort screens/server.log | uniq -c | cut -c1-160)"
+    [ -z "$failures" ] && exit 0
+    annotate error drive "$failures"; exit 1
+}
+annotate() { printf '::%s title=%s::%s\n' "$1" "$2" "$(printf '%s' "$3" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
 
 swiftc -O .github/branch-check/ocr.swift -o /tmp/ocr
 swiftc .github/branch-check/display.swift -o /tmp/display && /tmp/display | tee screens/text.txt
@@ -52,7 +63,7 @@ start_app
 
 expect 01-home-without-list 5 "!TV ao vivo"
 press up ok; expect 01-settings 8 "Netflix" "Subir"
-times 7 down
+times 8 down
 expect 02-settings-empty 5 "Lista de canais" "Adicionar lista" "Cole o link de uma lista M3U"
 press ok
 expect 03-sheet-empty 5 "Cancelar" "Salvar" "exemplo.com"
@@ -61,8 +72,9 @@ expect 04-sheet-not-a-list 15 "não é uma lista de canais"
 erase 24; type_text "ftp://127.0.0.1/x"; expect 04-sheet-scheme 3 "Use um link http ou https"
 erase 20; type_text "http://127.0.0.1:9911/nada.m3u"; press ok
 expect 05-sheet-offline 15 "Não foi possível abrir o link"
-erase 8; type_text "lista.m3u"; shot 06-sheet-right; press ok
+erase 32; type_text "http://127.0.0.1:9911/lista.m3u"; shot 06-sheet-right; press ok
 expect 07-settings-full 15 "6 canais" "Atualizar" "127.0.0.1:9911/lista.m3u" "!Cancelar"
+grep -q 07-settings-full <<<"$failures" && finish # Nothing to watch without the list.
 press right ok; expect 07-settings-refreshed 5 "6 canais" "Atualizar" "!Atualizando"
 press back; expect 08-home 5 "!Subir"
 press down; times 6 right
@@ -115,9 +127,4 @@ expect 32-remove 5 "Remover TV ao vivo"
 press ok; expect 33-removed 6 "Adicionar lista"
 press back; expect 34-home-without-card 6 "!TV ao vivo" "!Subir"
 [ ! -e "$support/playlist.m3u" ] || failures+="removing kept playlist.m3u"$'\n'
-
-crashes="$(ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i cinekit)"
-[ -z "$crashes" ] || failures+="crashed: $crashes"$'\n'
-annotate() { printf '::%s title=%s::%s\n' "$1" "$2" "$(printf '%s' "$3" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
-annotate notice server "$(sort screens/server.log | uniq -c | cut -c1-160)"
-if [ -n "$failures" ]; then annotate error drive "$failures"; exit 1; fi
+finish
