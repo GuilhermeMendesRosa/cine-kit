@@ -5,18 +5,14 @@ on:
   push:
     branches: [claude/nice-brahmagupta-lfy74p]
 
-concurrency:
-  group: branch-check
-  cancel-in-progress: true
-
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - run: .github/branch-check/report.sh swift test
   app:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
