@@ -7,12 +7,16 @@ on:
 
 jobs:
   test:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
       - run: .github/branch-check/report.sh swift test
   app:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -26,6 +30,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens
+          name: screens-${{ matrix.os }}
           path: screens
           retention-days: 7
