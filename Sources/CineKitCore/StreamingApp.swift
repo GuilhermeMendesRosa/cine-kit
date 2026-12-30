@@ -46,4 +46,13 @@ public struct StreamingApp: Codable, Identifiable, Hashable, Sendable {
     public static func android(package: String, name: String) -> StreamingApp {
         StreamingApp(id: UUID().uuidString, name: name, url: URL(string: "android-app://\(package)")!, colorHex: "#5E5CE6", isDefault: false)
     }
+
+    /// The live TV card is stored as `live-tv:<playlist link>` (ADR 0026).
+    public var playlistURL: URL? {
+        url.scheme == "live-tv" ? URL(string: String(url.absoluteString.trimmingPrefix("live-tv:"))) : nil
+    }
+
+    public static func liveTV(playlist: URL) -> StreamingApp {
+        StreamingApp(id: "live-tv", name: "TV ao vivo", url: URL(string: "live-tv:\(playlist.absoluteString)")!, colorHex: "#14B8A6", isDefault: false)
+    }
 }

@@ -28,4 +28,21 @@ struct StreamingAppTests {
     @Test func webAppHasNoAndroidPackage() {
         #expect(DefaultApps.all[0].androidPackage == nil)
     }
+
+    @Test func liveTVKeepsThePlaylistLink() throws {
+        let link = URL(string: "http://host:8080/get.php?username=a&password=b&type=m3u_plus")!
+        let app = StreamingApp.liveTV(playlist: link)
+        #expect(app.id == "live-tv")
+        #expect(app.name == "TV ao vivo")
+        #expect(app.colorHex == "#14B8A6")
+        #expect(!app.isDefault)
+        // What apps.json gives back.
+        let decoded = try JSONDecoder().decode(StreamingApp.self, from: JSONEncoder().encode(app))
+        #expect(decoded.playlistURL == link)
+    }
+
+    @Test func otherAppsHaveNoPlaylist() {
+        #expect(DefaultApps.all[0].playlistURL == nil)
+        #expect(StreamingApp.android(package: "org.jellyfin.androidtv", name: "Jellyfin").playlistURL == nil)
+    }
 }
