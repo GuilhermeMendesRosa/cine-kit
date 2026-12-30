@@ -52,9 +52,10 @@ struct LiveTVScreen: View {
         .focusEffectDisabled()
         .focused($hasKeyboardFocus)
         .onAppear {
-            hasKeyboardFocus = true
             installKeyMonitor()
         }
+        // In `onAppear`, the first screen opened after a launch would not get the keys.
+        .task { hasKeyboardFocus = true }
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
             player.stop()
@@ -168,6 +169,8 @@ struct LiveTVScreen: View {
                         .padding(.leading, 60)
                     grid(group.channels)
                         .padding(.trailing, 40)
+                        // Or the stack offers it only half of the width.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
