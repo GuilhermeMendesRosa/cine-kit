@@ -52,10 +52,10 @@ struct LiveTVScreen: View {
         .focusEffectDisabled()
         .focused($hasKeyboardFocus)
         .onAppear {
+            // On the next run loop cycle, or the first screen opened after a launch does not get the keys.
+            DispatchQueue.main.async { hasKeyboardFocus = true }
             installKeyMonitor()
         }
-        // In `onAppear`, the first screen opened after a launch would not get the keys.
-        .task { hasKeyboardFocus = true }
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
             player.stop()
