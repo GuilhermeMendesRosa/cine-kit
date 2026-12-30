@@ -60,3 +60,6 @@ annotate() { printf '::%s title=%s::%s\n' "$1" "$2" "$(printf '%s' "$3" | sed 's
 
 swiftc -O .github/branch-check/ocr.swift -o /tmp/ocr
 swiftc .github/branch-check/display.swift -o /tmp/display && /tmp/display | tee screens/text.txt
+# The look the app is meant to have; the runner may come with both reduced.
+defaults read com.apple.universalaccess 2>/dev/null | grep -i reduce | tee -a screens/text.txt
+for key in reduceMotion reduceTransparency; do defaults write com.apple.universalaccess $key -bool false || echo "no $key"; done

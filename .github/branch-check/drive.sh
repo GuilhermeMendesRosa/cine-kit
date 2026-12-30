@@ -11,13 +11,16 @@ press up ok; expect 01-settings 8 "Netflix" "Subir"
 press back; expect 01-home-again 5 "!Subir"
 press up ok; expect 01-settings-again 8 "Netflix" "Subir"
 times 8 down
-expect 02-settings-empty 5 "Lista de canais" "Adicionar lista" "Cole o link de uma lista M3U"
+expect 02-settings-empty 5 "Lista de canais" "Cole o link de uma lista M3U"
 press ok
 expect 03-sheet-empty 5 "Cancelar" "Salvar" "exemplo.com"
 type_text "http://neverssl.com/"; press ok
 expect 04-sheet-not-a-list 15 "não é uma lista de canais"
 erase 24; type_text "ftp://127.0.0.1/x"; expect 04-sheet-scheme 3 "Use um link http ou https"
-erase 20; type_text "http://127.0.0.1:9911/nada.m3u"; press ok
+erase 20; type_text "http://"; expect 04-sheet-host 3 "O link não tem o endereço do site"
+erase 10; type_text "http://127.0.0.1:9911/hang.m3u8"; press ok
+expect 04-sheet-checking 5 "Verificando"
+erase 40; type_text "http://127.0.0.1:9911/nada.m3u"; press ok
 expect 05-sheet-offline 15 "Não foi possível abrir o link"
 erase 32; type_text "http://127.0.0.1:9911/lista.m3u"; shot 06-sheet-right; press ok
 expect 07-settings-full 15 "6 canais" "Atualizar" "127.0.0.1:9911/lista.m3u" "!Cancelar"
@@ -53,7 +56,24 @@ expect 26-home-from-player 6 "TV ao vivo" "!Voltar"
 cp "$support/apps.json" screens/apps.json
 
 # A second launch reads the saved copy, and the real list fills the screens.
-osascript -e 'quit app "CineKit"'; sleep 3
+quit_app() { osascript -e 'quit app "CineKit"'; sleep 3; }
+quit_app
+
+# Nothing saved and the server off: the failure, and trying again once it is back.
+rm "$support/playlist.m3u"; kill %1; sleep 1
+start_app; times 6 right; press ok
+expect 26-load-failed 10 "Não foi possível carregar os canais" "Tentar de novo" "Esc para voltar"
+python3 .github/branch-check/server.py 2>>screens/server.log &
+for _ in $(seq 30); do curl -s -m 2 http://127.0.0.1:9911/lista.m3u >/dev/null && break; sleep 1; done
+press ok; expect 26-tried-again 10 "Alfa Rural" "Zeta Escola"
+press down; expect 26-tried-again-focus 5 "!Zeta Escola"
+quit_app
+rm "$support/playlist.m3u"; sed -i '' 's|lista\.m3u|hang.m3u8|' "$support/apps.json"
+start_app; times 6 right; press ok
+expect 26-loading 6 "Carregando canais"
+press back; expect 26-left-loading 5 "!Carregando"
+quit_app
+sed -i '' 's|hang\.m3u8|lista.m3u|' "$support/apps.json"
 python3 - "$support/apps.json" <<'P'
 import re, sys
 path = sys.argv[1]; text = open(path).read()
@@ -71,7 +91,7 @@ press up ok; expect 31-light-settings 8 "Netflix" "Subir"
 post theme '{"theme":"dark"}'
 times 9 down; press right right; shot 32-before-remove; press ok
 expect 32-remove 5 "Remover TV ao vivo"
-press ok; expect 33-removed 6 "Adicionar lista"
+press ok; expect 33-removed 6 "Cole o link de uma lista M3U"
 press back; expect 34-home-without-card 6 "!TV ao vivo" "!Subir"
 [ ! -e "$support/playlist.m3u" ] || failures+="removing kept playlist.m3u"$'\n'
 finish
