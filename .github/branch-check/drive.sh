@@ -62,7 +62,7 @@ print("link swapped:", new != text); open(path, "w").write(new)
 P
 start_app; times 6 right; press ok
 expect 27-real-list 25 "Todos" "Animação" "Ar livre"
-times 9 down; expect 28-real-education 15 "Canal Futura"
+times 10 down; expect 28-real-education 15 "Canal Futura"
 sleep 5; press right down; sleep 1; shot 29-real-focus
 times 4 down; sleep 3; shot 29-real-scrolled
 times 6 up; press down; post theme '{"theme":"light"}'; sleep 2; shot 30-light

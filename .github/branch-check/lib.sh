@@ -38,6 +38,9 @@ start_app() {
     open "${app:-.build/CineKit.app}"
     for _ in $(seq 60); do curl -s -m 2 "$api/state" >/dev/null && break; sleep 1; done
     sleep 3
+    full_screen
+}
+full_screen() {
     for _ in 1 2 3 4; do
         is_full_screen && break
         press power
