@@ -1,0 +1,35 @@
+# Temporary: builds this branch on macOS and drives the app, because it was written on Linux. Removed before merging.
+name: Branch check
+
+on:
+  push:
+    branches: [claude/nice-brahmagupta-lfy74p]
+
+concurrency:
+  group: branch-check
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - run: .github/branch-check/report.sh swift test
+  app:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: remote/package-lock.json
+      - run: .github/branch-check/report.sh scripts/bundle.sh
+      - run: .github/branch-check/drive.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens
+          retention-days: 7
