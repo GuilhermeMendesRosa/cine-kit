@@ -262,12 +262,12 @@ struct LiveTVScreen: View {
         .background {
             if isFocused {
                 shape.fill(plate)
+                    .shadow(color: .black.opacity(0.35), radius: 12, y: 12)
             } else if isShown {
                 shape.fill(.fill.tertiary)
             }
         }
         .contentShape(shape)
-        .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 12, y: 12)
         .scaleEffect(isFocused && !reduceMotion ? 1.04 : 1)
         .animation(reduceMotion ? nil : .spring(duration: 0.25), value: isFocused)
         .onHover { if $0, inputMode.kind == .pointer { focus = ChannelsFocusState(target: .category(index), category: index) } }
@@ -319,6 +319,8 @@ struct LiveTVScreen: View {
                         .padding(-11)
                         .opacity(isFocused ? 1 : 0)
                 }
+                // One shadow for the plate, not another for the logo on it.
+                .compositingGroup()
                 .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 20, y: 12)
                 .scaleEffect(isFocused && !reduceMotion ? 1.08 : 1)
             Text(channel.name)
