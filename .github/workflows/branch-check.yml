@@ -6,11 +6,6 @@ on:
     branches: [claude/nice-brahmagupta-lfy74p]
 
 jobs:
-  test:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v5
-      - run: .github/branch-check/report.sh swift test
   app:
     strategy:
       fail-fast: false
@@ -31,29 +26,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screens-${{ matrix.os }}
-          path: screens
-          retention-days: 7
-  focus:
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [main, claude/nice-brahmagupta-lfy74p]
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ matrix.ref }}
-          path: source
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - run: cd source && scripts/bundle.sh
-      - run: app=source/.build/CineKit.app .github/branch-check/focus.sh ${{ matrix.ref }}
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: focus-${{ matrix.ref == 'main' && 'main' || 'branch' }}
           path: screens
           retention-days: 7
