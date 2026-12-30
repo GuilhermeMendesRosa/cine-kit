@@ -6,11 +6,13 @@ import SwiftUI
 struct CineKitApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var store = AppCatalogStore(directory: .applicationSupportDirectory.appending(path: "CineKit"))
+    @State private var playlist = PlaylistStore(directory: .applicationSupportDirectory.appending(path: "CineKit"), downloader: URLSessionDownloader())
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(store)
+                .environment(playlist)
                 .environment(appDelegate.androidSetup)
                 .environment(appDelegate.remoteServer)
                 .environment(appDelegate.inputMode)

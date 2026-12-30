@@ -30,6 +30,7 @@
 - **Serviços de streaming** abertos em WebKit, com DRM, que continuam vivos em segundo plano; YouTube com a interface de TV.
 - **Controle remoto no celular** pela rede Wi-Fi: escaneie o QR uma vez, ou abra `http://<nome-do-mac>.local:8686`, salve na tela de início e use setas, touchpad, rolagem, volume e teclado de texto, sem instalar nada.
 - **Apps Android** (APKs sem DRM) num emulador escondido, que aparecem na home como qualquer outro serviço.
+- **TV ao vivo** a partir de uma lista M3U sua: cole o link nas Configurações, escolha o canal por categoria e troque com ↑ e ↓.
 - Tema claro/escuro e Configurações navegáveis pelo controle.
 
 ## Instalação

@@ -50,3 +50,4 @@ O objetivo é que qualquer pessoa — ou agente de IA — entenda **por que** o 
 | [0023](0023-flixbypass-embutido-no-netflix.md) | FlixBypass embutido no Netflix | Proposto | 2026-10-25 |
 | [0024](0024-timer-de-desligar.md) | Timer de desligar pelo controle | Proposto | 2026-10-28 |
 | [0025](0025-backspace-do-teclado-com-sentinela.md) | Backspace do teclado do controle com sentinela | Proposto | 2026-10-31 |
+| [0026](0026-tv-ao-vivo-por-lista-m3u.md) | TV ao vivo por lista M3U | Proposto | 2026-12-30 |

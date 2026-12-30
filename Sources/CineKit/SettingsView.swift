@@ -11,11 +11,13 @@ struct SettingsView: View {
     private enum FormTarget: Identifiable {
         case new
         case edit(StreamingApp)
+        case playlist
 
         var id: String {
             switch self {
             case .new: "new"
             case .edit(let app): app.id
+            case .playlist: "playlist"
             }
         }
     }
@@ -33,6 +35,7 @@ struct SettingsView: View {
     let onClose: () -> Void
 
     @Environment(AppCatalogStore.self) private var store
+    @Environment(PlaylistStore.self) private var playlist
     @Environment(AndroidRuntime.self) private var androidRuntime: AndroidRuntime?
     @Environment(AndroidSetup.self) private var androidSetup
     @Environment(RemoteServer.self) private var remoteServer
@@ -45,6 +48,7 @@ struct SettingsView: View {
     @State private var saveError: String?
     @State private var isInstalling = false
     @State private var isChangingIdentity = false
+    @State private var playlistRefresh: Task<Void, Never>?
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchAtLoginError: String?
     @AppStorage("androidResolution") private var androidResolution = AndroidRuntime.Resolution.hd1080
@@ -80,6 +84,9 @@ struct SettingsView: View {
                             controls(rows, row: actionsRow)
                                 .padding(.top, 16)
                         }
+                    }
+                    section("TV ao vivo") {
+                        liveTVSection(rows)
                     }
                     section("Android") {
                         androidSection(rows)
@@ -117,6 +124,10 @@ struct SettingsView: View {
             let row = min(focus.row, counts.count - 1)
             focus = SettingsFocusTarget(row: row, column: min(focus.column, counts[row] - 1))
         }
+        // The live TV card comes and goes in the apps above; the focus stays on the playlist that made it.
+        .onChange(of: liveTVRow) { old, new in
+            if focus.row == old { focus = SettingsFocusTarget(row: new, column: 0) }
+        }
         .onChange(of: hardware) { _, hardware in
             Task { try? await androidRuntime?.restart(hardware) }
         }
@@ -135,6 +146,8 @@ struct SettingsView: View {
                 AppFormSheet(app: nil) { app in perform { try store.add(app) } }
             case .edit(let app):
                 AppFormSheet(app: app) { app in perform { try store.update(app) } }
+            case .playlist:
+                PlaylistFormSheet(link: liveTVApp?.playlistURL, onSave: savePlaylist)
             }
         }
         .confirmationDialog(
@@ -144,6 +157,10 @@ struct SettingsView: View {
         ) { app in
             Button("Remover", role: .destructive) {
                 perform { try store.remove(id: app.id) }
+                if app.playlistURL != nil {
+                    playlistRefresh?.cancel()
+                    playlist.clear()
+                }
                 // Best effort: the card goes away even if the emulator is off.
                 if let package = app.androidPackage, let androidRuntime {
                     Task {
@@ -171,13 +188,16 @@ struct SettingsView: View {
         }
     }
 
-    // Rows of the focus grid: back, theme, one per app, add/restore, Android on/off, resolution, cores, memory and identity, launch at login, lock on sleep.
+    // Rows of the focus grid: back, theme, one per app, add/restore, live TV, Android on/off, resolution, cores, memory and identity, launch at login, lock on sleep.
     private static let backRow = 0
     private static let themeRow = 1
     private static let firstAppRow = 2
     private var actionsRow: Int { Self.firstAppRow + apps.count }
+    private var liveTVRow: Int { actionsRow + 1 }
 
     private var apps: [StreamingApp] { store.visibleApps(androidEnabled: androidSetup.isEnabled) }
+
+    private var liveTVApp: StreamingApp? { store.apps.first { $0.playlistURL != nil } }
 
     private var hardware: AndroidRuntime.Hardware {
         AndroidRuntime.Hardware(resolution: androidResolution, cores: androidCores, memoryMB: androidMemory)
@@ -199,6 +219,7 @@ struct SettingsView: View {
             confirmsRestore = true
         })
         rows.append(actions)
+        rows.append(liveTVControls)
         if !androidSetup.isInstalling {
             rows.append([
                 Control(title: "Desligado", isSelected: !androidSetup.isEnabled) { androidSetup.disable() },
@@ -243,9 +264,26 @@ struct SettingsView: View {
 
     private func appControls(_ app: StreamingApp) -> [Control] {
         [
-            Control(title: app.name, subtitle: app.androidPackage ?? app.url.host() ?? "") { formTarget = .edit(app) },
+            Control(title: app.name, subtitle: app.androidPackage ?? (app.playlistURL ?? app.url).host() ?? "") { formTarget = .edit(app) },
             Control(title: "Subir", systemImage: "chevron.up") { move(app, by: -1) },
             Control(title: "Descer", systemImage: "chevron.down") { move(app, by: 1) },
+            Control(title: "Remover", systemImage: "trash") { pendingRemoval = app },
+        ]
+    }
+
+    private var liveTVControls: [Control] {
+        guard let app = liveTVApp, let link = app.playlistURL else {
+            return [Control(title: "Adicionar lista", systemImage: "plus") { formTarget = .playlist }]
+        }
+        let count = playlist.groups.first?.channels.count ?? 0
+        return [
+            // Without the query, where some providers put the password.
+            Control(title: "\(count) \(count == 1 ? "canal" : "canais")", subtitle: (link.host() ?? "") + link.path()) {
+                // A refresh of the old link must not land over the new one.
+                playlistRefresh?.cancel()
+                formTarget = .playlist
+            },
+            Control(title: playlistRefresh == nil ? "Atualizar" : "Atualizando…", systemImage: "arrow.clockwise") { refreshPlaylist(from: link) },
             Control(title: "Remover", systemImage: "trash") { pendingRemoval = app },
         ]
     }
@@ -366,6 +404,47 @@ struct SettingsView: View {
         launchesAtLogin = SMAppService.mainApp.status == .enabled
     }
 
+    private func liveTVSection(_ rows: [[Control]]) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 16) {
+                Text("Lista de canais")
+                    .font(.title2)
+                    .frame(width: 200, alignment: .leading)
+                controls(rows, row: liveTVRow)
+            }
+            if liveTVApp == nil {
+                Text("Cole o link de uma lista M3U e a TV ao vivo aparece na tela inicial.")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The card keeps its name, photo and place when the link changes.
+    private func savePlaylist(_ link: URL) {
+        perform {
+            if var app = liveTVApp {
+                app.url = StreamingApp.liveTV(playlist: link).url
+                try store.update(app)
+            } else {
+                try store.add(.liveTV(playlist: link))
+            }
+        }
+    }
+
+    private func refreshPlaylist(from link: URL) {
+        guard playlistRefresh == nil else { return }
+        playlistRefresh = Task {
+            defer { playlistRefresh = nil }
+            do {
+                try await playlist.refresh(from: link)
+            } catch {
+                guard !Task.isCancelled else { return }
+                saveError = PlaylistFormSheet.message(for: error)
+            }
+        }
+    }
+
     /// The on/off toggle and, once installed, the resolution, cores and memory; the progress while the SDK downloads (ADR 0018, 0022).
     private func androidSection(_ rows: [[Control]]) -> some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -380,32 +459,32 @@ struct SettingsView: View {
                     Text("Apps Android")
                         .font(.title2)
                         .frame(width: 200, alignment: .leading)
-                    controls(rows, row: actionsRow + 1)
+                    controls(rows, row: actionsRow + 2)
                 }
                 if androidRuntime != nil {
                     HStack(spacing: 16) {
                         Text("Resolução")
                             .font(.title2)
                             .frame(width: 200, alignment: .leading)
-                        controls(rows, row: actionsRow + 2)
+                        controls(rows, row: actionsRow + 3)
                     }
                     HStack(spacing: 16) {
                         Text("Núcleos")
                             .font(.title2)
                             .frame(width: 200, alignment: .leading)
-                        controls(rows, row: actionsRow + 3)
+                        controls(rows, row: actionsRow + 4)
                     }
                     HStack(spacing: 16) {
                         Text("Memória")
                             .font(.title2)
                             .frame(width: 200, alignment: .leading)
-                        controls(rows, row: actionsRow + 4)
+                        controls(rows, row: actionsRow + 5)
                     }
                     HStack(spacing: 16) {
                         Text("Identidade")
                             .font(.title2)
                             .frame(width: 200, alignment: .leading)
-                        controls(rows, row: actionsRow + 5)
+                        controls(rows, row: actionsRow + 6)
                     }
                 } else if androidSetup.runtime == nil {
                     Text(AndroidSetup.installMessage)

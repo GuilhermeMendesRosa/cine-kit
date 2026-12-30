@@ -31,6 +31,17 @@ struct AppCardView: View {
             Image(nsImage: image)
                 .resizable()
                 .scaledToFill()
+        } else if app.playlistURL != nil {
+            Color(hex: "#0B0F14")
+                .overlay {
+                    VStack(spacing: 16) {
+                        Text(app.name)
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                        colorBars
+                    }
+                }
         } else {
             // Defaults without a bundled cover show the brand name; custom apps without a photo show their initial.
             shape
@@ -43,6 +54,15 @@ struct AppCardView: View {
                         .padding()
                 }
         }
+    }
+
+    /// The test card of a TV channel.
+    private var colorBars: some View {
+        HStack(spacing: 0) {
+            ForEach(["#C9C9C9", "#D6CF2A", "#27C4CF", "#2FBF46", "#C43BC9", "#D8342C", "#2B45D8"], id: \.self) { Color(hex: $0) }
+        }
+        .frame(width: 176, height: 12)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 

@@ -7,6 +7,7 @@ struct RootView: View {
     private static let escapeKeyCode: UInt16 = 53
 
     @Environment(AppCatalogStore.self) private var store
+    @Environment(PlaylistStore.self) private var playlist
     @Environment(WebViewCache.self) private var webViewCache
     @Environment(RemoteServer.self) private var remoteServer
     @Environment(AndroidSetup.self) private var androidSetup
@@ -19,7 +20,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if let openApp {
+            if let link = openApp?.playlistURL {
+                // Its channels follow the theme, as the menus do; its player is always dark.
+                LiveTVScreen(link: link) { openApp = nil }
+            } else if let openApp {
                 Group {
                     if openApp.androidPackage != nil {
                         AndroidScreen(app: openApp) { self.openApp = nil }
@@ -43,6 +47,7 @@ struct RootView: View {
         } message: {
             Text(loadError ?? "")
         }
+        .task { await playlist.load() }
         .onAppear {
             do {
                 try store.load()
@@ -52,8 +57,8 @@ struct RootView: View {
             escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 guard event.keyCode == Self.escapeKeyCode else { return event }
                 if openApp != nil {
-                    // Android apps and web pages take Esc as Back (ADR 0012); a failed web page has no web view left.
-                    if openApp?.androidPackage != nil || NSApp.keyWindow?.firstResponder is WKWebView { return event }
+                    // Android apps, live TV and web pages take Esc as Back (ADR 0012); a failed web page has no web view left.
+                    if openApp?.androidPackage != nil || openApp?.playlistURL != nil || NSApp.keyWindow?.firstResponder is WKWebView { return event }
                     openApp = nil
                     return nil
                 }

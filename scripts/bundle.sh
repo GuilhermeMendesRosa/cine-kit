@@ -56,6 +56,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <string>$version</string>
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
+    <!-- Playlists, channels and logos are often plain http (ADR 0026). -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
     <key>NSLocalNetworkUsageDescription</key>
     <string>O controle remoto no celular se conecta ao CineKit pela rede local.</string>
     <key>NSPrincipalClass</key>
