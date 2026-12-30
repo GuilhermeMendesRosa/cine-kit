@@ -109,6 +109,8 @@ struct SettingsView: View {
         .focusEffectDisabled()
         .focused($hasKeyboardFocus)
         .onAppear { hasKeyboardFocus = true }
+        // Finishing later, it would bring back a playlist removed or changed in the meantime.
+        .onDisappear { playlistRefresh?.cancel() }
         .onMoveCommand { command in
             focus = SettingsFocus.move(focus, direction: MoveDirection(command), columnCounts: rows.map(\.count))
         }
@@ -277,8 +279,8 @@ struct SettingsView: View {
         }
         let count = playlist.groups.first?.channels.count ?? 0
         return [
-            // Without the query, where some providers put the password.
-            Control(title: "\(count) \(count == 1 ? "canal" : "canais")", subtitle: (link.host() ?? "") + link.path()) {
+            // Without the user and the query, where some providers put the password.
+            Control(title: "\(count) \(count == 1 ? "canal" : "canais")", subtitle: address(of: link)) {
                 // A refresh of the old link must not land over the new one.
                 playlistRefresh?.cancel()
                 formTarget = .playlist
@@ -286,6 +288,10 @@ struct SettingsView: View {
             Control(title: playlistRefresh == nil ? "Atualizar" : "Atualizando…", systemImage: "arrow.clockwise") { refreshPlaylist(from: link) },
             Control(title: "Remover", systemImage: "trash") { pendingRemoval = app },
         ]
+    }
+
+    private func address(of link: URL) -> String {
+        (link.host() ?? "") + (link.port.map { ":\($0)" } ?? "") + link.path()
     }
 
     /// The focus follows the moved app.

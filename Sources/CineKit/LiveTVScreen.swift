@@ -7,6 +7,7 @@ import SwiftUI
 struct LiveTVScreen: View {
     private static let logger = Logger(subsystem: "dev.guilhermemendes.CineKit", category: "LiveTVScreen")
     private static let escapeKeyCode: UInt16 = 53
+    private static let returnKeyCode: UInt16 = 36
 
     /// The channel on the player, in a copy of its category: a refresh does not change the order while zapping.
     private struct Watching {
@@ -134,12 +135,14 @@ struct LiveTVScreen: View {
                 if watching == nil { onExit() } else { closePlayer() }
                 return nil
             }
+            // Return still held from the home would open the first channel.
+            if event.keyCode == Self.returnKeyCode, event.isARepeat { return nil }
             guard watching != nil, event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return event }
             guard !event.isARepeat else { return nil }
             switch event.keyCode {
             case 126: zap(by: -1) // ↑
             case 125: zap(by: 1) // ↓
-            case 36: bannerRequests += 1 // Return
+            case Self.returnKeyCode: bannerRequests += 1
             case 49: player.togglePause() // Space
             default: break // Swallowed, or the Mac beeps.
             }
@@ -219,8 +222,8 @@ struct LiveTVScreen: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 4) {
-                    ForEach(groups.indices, id: \.self) { index in
-                        category(groups[index], at: index)
+                    ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                        category(group, at: index)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -240,8 +243,7 @@ struct LiveTVScreen: View {
         let isShown = focus.category == index
         let shape = RoundedRectangle(cornerRadius: 18)
         // A solid plate in the color opposite to the theme, as the settings button of the home.
-        let plate: Color = colorScheme == .dark ? .white : .black
-        let ink: Color = colorScheme == .dark ? .black : .white
+        let (plate, ink): (Color, Color) = colorScheme == .dark ? (.white, .black) : (.black, .white)
         return HStack {
             Text(group.name)
                 .lineLimit(1)
@@ -283,8 +285,8 @@ struct LiveTVScreen: View {
                 .padding(40)
                 .padding(.bottom, 40)
             }
-            // Another category starts from the top.
-            .id(focus.category)
+            // Another category starts from the top. Not a plain index, which is what the channels scroll to.
+            .id("category \(focus.category)")
             .onChange(of: focus.target) { _, target in
                 // Scrolling under a still pointer would put another channel under it.
                 guard inputMode.kind == .keys, case .channel(let index) = target else { return }

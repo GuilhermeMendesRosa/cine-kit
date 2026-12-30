@@ -44,6 +44,8 @@ struct ChannelPlaque: View {
                 .font(.system(size: 32, weight: .bold))
                 .foregroundStyle(Color(hex: "#17181B"))
                 .multilineTextAlignment(.center)
+                // The banner around it asks for a single line.
+                .lineLimit(nil)
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 20)
         }

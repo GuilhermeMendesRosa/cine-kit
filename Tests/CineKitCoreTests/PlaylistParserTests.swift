@@ -33,6 +33,17 @@ struct PlaylistParserTests {
         #expect(channels.first?.categories == ["Movies, Series"])
     }
 
+    @Test func readsAttributesWithoutQuotes() {
+        let channels = PlaylistParser.channels(in: """
+        #EXTINF:-1 tvg-logo=https://a.com/logo.png group-title=News,Cultura
+        https://example.com/a.m3u8
+        """)
+
+        #expect(channels.map(\.name) == ["Cultura"])
+        #expect(channels.first?.logo == URL(string: "https://a.com/logo.png"))
+        #expect(channels.first?.categories == ["News"])
+    }
+
     @Test func dropsQualityAndStatusFromTheName() {
         let names = ["AgroBrasil TV (720p) [Not 24/7]", "AWTV (1080i) [Geo-blocked]", "AXN (Brazil) (720p)", "Canal [HD]", "TV 720p (720p)"]
         let playlist = names.map { "#EXTINF:-1,\($0)\nhttps://example.com/a.m3u8" }.joined(separator: "\n")
@@ -76,6 +87,8 @@ struct PlaylistParserTests {
         https://example.com/segment0.ts
         #EXTINF:10.0,Segment
         segment1.ts
+        #EXTINF:-1
+        https://example.com/without-title.m3u8
         #EXTINF:-1,Multicast
         udp://@239.0.0.1:1234
         #EXTINF:-1,No host

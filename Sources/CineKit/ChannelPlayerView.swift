@@ -7,7 +7,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class ChannelPlayer {
-    let player = AVPlayer()
+    let player: AVPlayer = {
+        let player = AVPlayer()
+        // Off by default on the Mac, where the screen would go dark in the middle of a program.
+        player.preventsDisplaySleepDuringVideoPlayback = true
+        return player
+    }()
     private(set) var phase = PlaybackWatch.Phase.opening
     private(set) var isPaused = false
     @ObservationIgnored private var watchTask: Task<Void, Never>?

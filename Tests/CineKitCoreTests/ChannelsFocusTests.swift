@@ -32,6 +32,7 @@ struct ChannelsFocusTests {
 
     @Test func rightOnACategoryEntersTheFirstChannel() {
         #expect(move(.category(1), .right) == ChannelsFocusState(target: .channel(0), category: 1))
+        #expect(move(.category(1), .right, channelCount: 1).target == .channel(0))
     }
 
     @Test func rightOnACategoryWithoutChannelsStays() {
@@ -47,6 +48,7 @@ struct ChannelsFocusTests {
         #expect(move(.channel(2), .left).target == .channel(1))
         #expect(move(.channel(1), .down).target == .channel(5))
         #expect(move(.channel(5), .up).target == .channel(1))
+        #expect(move(.channel(4), .up).target == .channel(0))
     }
 
     @Test func leftOnTheFirstColumnReturnsToTheCategoryOnScreen() {
@@ -68,5 +70,7 @@ struct ChannelsFocusTests {
 
     @Test func downOnTheLastRowStays() {
         #expect(move(.channel(8), .down).target == .channel(8))
+        // A last row with all its columns.
+        #expect(move(.channel(5), .down, channelCount: 8).target == .channel(5))
     }
 }

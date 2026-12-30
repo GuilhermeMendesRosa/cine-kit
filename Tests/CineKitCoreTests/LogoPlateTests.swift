@@ -23,12 +23,16 @@ struct LogoPlateTests {
         #expect(!LogoPlate.needsDark(rgba: image((60, clear), (40, red))))
         // A few white details inside the logo are not enough.
         #expect(!LogoPlate.needsDark(rgba: image((60, clear), (5, white), (35, red))))
+        // White starts above 200.
+        #expect(!LogoPlate.needsDark(rgba: image((60, clear), (40, [200, 200, 200, 255]))))
     }
 
     @Test func opaqueWhiteBackgroundStaysLight() {
         #expect(!LogoPlate.needsDark(rgba: image((60, white), (40, red))))
         // A white logo that brings its own background: only the corners are transparent.
         #expect(!LogoPlate.needsDark(rgba: image((40, clear), (30, white), (30, red))))
+        // Alpha 26 is already ink.
+        #expect(!LogoPlate.needsDark(rgba: image((40, clear), (20, [26, 26, 26, 26]), (40, white))))
     }
 
     @Test func emptyImageStaysLight() {

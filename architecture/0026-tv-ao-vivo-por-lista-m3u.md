@@ -7,7 +7,7 @@
 
 ## Contexto
 
-O usuário quer ver canais de TV abertos na internet no cine-kit, usando listas M3U como as do [iptv-org](https://github.com/iptv-org/iptv). Na lista brasileira de lá são 359 entradas, quase todas HLS (`.m3u8`), 125 delas em `http://` puro e algumas exigindo `Referer` ou `User-Agent` próprios. Muitos canais estão fora do ar em qualquer momento: num teste, 89 dos 238 canais brasileiros não responderam.
+O usuário quer ver canais de TV abertos na internet no cine-kit, usando listas M3U como as do [iptv-org](https://github.com/iptv-org/iptv). Na lista brasileira de lá são 359 entradas, quase todas HLS (`.m3u8`), 88 delas em `http://` puro e algumas exigindo `Referer` ou `User-Agent` próprios. Muitos canais estão fora do ar em qualquer momento: num teste, 89 dos 238 canais brasileiros não responderam.
 
 Essas listas também trazem retransmissões de canais pagos que provavelmente não são autorizadas, e o repositório do cine-kit é público.
 
