@@ -1,69 +1,21 @@
 #!/bin/bash
-# Opens the built app, drives it through the remote's own API and checks the text on each screen.
-set -u
-mkdir -p screens
-api=http://127.0.0.1:8686/api
-support=~/Library/Application\ Support/CineKit
-failures=""
-post() { curl -s -m 5 -X POST -H 'Content-Type: application/json' -d "$2" "$api/$1" >/dev/null; }
-press() { for b in "$@"; do post press "{\"button\":\"$b\"}"; sleep "${gap:-0.5}"; done; }
-times() { for _ in $(seq "$1"); do press "$2"; done; }
-erase() { gap=0.1 times "$1" delete; sleep 0.5; }
-type_text() { post text "{\"text\":\"$1\"}"; sleep 0.7; }
-shot() { screencapture -x "screens/$1.png"; }
-missing() {
-    local seen="$1" wanted; shift
-    for wanted in "$@"; do
-        if [ "${wanted#!}" != "$wanted" ]; then
-            grep -qiF -- "${wanted#!}" <<<"$seen" && echo "unexpected \"${wanted#!}\""
-        else
-            grep -qiF -- "$wanted" <<<"$seen" || echo "missing \"$wanted\""
-        fi
+# Opens the built app, walks through the live TV screens and checks the text on each one.
+. .github/branch-check/lib.sh
+# From the home, until the settings take the keys: what focus.sh measures must not hide the rest.
+open_settings() {
+    for try in 1 2 3 4 5 6; do
+        press up ok; expect 00-settings 8 "Netflix" "Subir"; shot 00-before; press down; sleep 0.7; shot 00-after
+        cmp -s screens/00-before.png screens/00-after.png || { echo "settings took the keys on try $try" | tee -a screens/text.txt; return; }
+        press back; sleep 1
     done
+    failures+="settings never took the keys"$'\n'
 }
-# expect <screen> <seconds> <text>... waits for the texts; a leading ! means the text must not be there.
-expect() {
-    local screen="$1" deadline=$((SECONDS + $2)) seen left; shift 2
-    while :; do
-        shot "$screen"; seen="$(/tmp/ocr "screens/$screen.png")"; left="$(missing "$seen" "$@")"
-        [ -z "$left" ] || [ $SECONDS -ge $deadline ] && break
-        sleep 0.5
-    done
-    echo "$seen" >> screens/text.txt
-    [ -z "$left" ] || { failures+="$(sed "s/^/$screen: /" <<<"$left")"$'\n'; echo "$screen: $left"; }
-    sleep 0.7
-}
-is_full_screen() { curl -s -m 2 "$api/state" | tee -a screens/state.log | grep -q '"power":true'; }
-start_app() {
-    open .build/CineKit.app
-    for _ in $(seq 60); do curl -s -m 2 "$api/state" >/dev/null && break; sleep 1; done
-    sleep 3
-    for _ in 1 2 3 4; do
-        is_full_screen && break
-        press power
-        for _ in $(seq 12); do sleep 1; is_full_screen && break; done
-    done
-    is_full_screen || echo "not in full screen"
-    sleep 4
-}
-finish() {
-    crashes="$(ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i cinekit)"
-    [ -z "$crashes" ] || failures+="crashed: $crashes"$'\n'
-    annotate notice server "$(sort screens/server.log | uniq -c | cut -c1-160)"
-    [ -z "$failures" ] && exit 0
-    annotate error drive "$failures"; exit 1
-}
-annotate() { printf '::%s title=%s::%s\n' "$1" "$2" "$(printf '%s' "$3" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
-
-swiftc -O .github/branch-check/ocr.swift -o /tmp/ocr
-swiftc .github/branch-check/display.swift -o /tmp/display && /tmp/display | tee screens/text.txt
 python3 .github/branch-check/server.py 2>screens/server.log &
 for _ in $(seq 30); do curl -s -m 2 http://127.0.0.1:9911/lista.m3u >/dev/null && break; sleep 1; done
 start_app
 
 expect 01-home-without-list 5 "!TV ao vivo"
-press up ok; expect 01-settings 8 "Netflix" "Subir"
-times 8 down
+open_settings; times 7 down
 expect 02-settings-empty 5 "Lista de canais" "Adicionar lista" "Cole o link de uma lista M3U"
 press ok
 expect 03-sheet-empty 5 "Cancelar" "Salvar" "exemplo.com"
@@ -120,9 +72,9 @@ sleep 5; press right down; sleep 1; shot 29-real-focus
 times 4 down; sleep 3; shot 29-real-scrolled
 times 6 up; press down; post theme '{"theme":"light"}'; sleep 2; shot 30-light
 press home; expect 30-light-home 6 "!Voltar"
-press up ok; expect 31-light-settings 8 "Netflix" "Subir"
+open_settings; shot 31-light-settings
 post theme '{"theme":"dark"}'
-times 9 down; press right right; shot 32-before-remove; press ok
+times 8 down; press right right; shot 32-before-remove; press ok
 expect 32-remove 5 "Remover TV ao vivo"
 press ok; expect 33-removed 6 "Adicionar lista"
 press back; expect 34-home-without-card 6 "!TV ao vivo" "!Subir"
